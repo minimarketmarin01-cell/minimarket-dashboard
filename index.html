@@ -983,6 +983,7 @@
           <span class="tab-txt">Operación</span>
         </div>
         <ul class="submenu">
+          <li><button data-tab="pagar"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="tab-txt">Por pagar</span> <span id="badgePagar" class="badge" style="display:none"></span></button></li>
           <li><button data-tab="registros"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l3 3v15H5V6z"/><path d="M9 11h6M9 15h6M9 7h3"/></svg></span><span class="tab-txt">Registros</span></button></li>
           <li><button data-tab="revisar"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><span class="tab-txt">Por revisar</span> <span id="badgeRev" class="badge" style="display:none"></span></button></li>
           <li><button data-tab="cierre"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.4"/><rect x="3" y="14" width="18" height="6" rx="1.4"/><path d="M7 7h.01M7 17h.01"/></svg></span><span class="tab-txt">Cierre de caja</span></button></li>
@@ -1259,6 +1260,74 @@
       </div>
     </div>
   </div>
+<div id="tab-pagar" class="hidden">
+  <style>
+    .cxp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .cxp-kpi{background:#fff;border:1px solid var(--linea);border-radius:var(--radius);padding:12px;box-shadow:var(--sombra)}
+    .cxp-kpi .t{font-size:var(--fs-xs);color:var(--gris);text-transform:uppercase;font-weight:700}
+    .cxp-kpi .v{font-size:1.25rem;font-weight:800;margin-top:4px}
+    .cxp-kpi.rojo{background:var(--rojo-suave);border-color:#eecabf}.cxp-kpi.rojo .v{color:var(--rojo)}
+    .cxp-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    .cxp-chip{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+    .cxp-chip.on{background:var(--acento-suave);color:var(--acento);border-color:var(--acento)}
+    .cxp-btn{border:none;background:var(--acento);color:#fff;border-radius:6px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+    .cxp-btn.sec{background:#fff;color:var(--acento);border:1px solid var(--linea)}
+    .cxp-btn.peq{padding:6px 10px;min-height:34px;font-size:var(--fs-sm)}
+    .cxp-btn.rojo{background:#fff;color:var(--rojo);border:1px solid #eecabf}
+    .cxp-grupo h3{font-size:var(--fs-md);margin:16px 0 6px;display:flex;justify-content:space-between;gap:8px}
+    .cxp-grupo h3 .tot{color:var(--gris);font-weight:700}
+    .cxp-grupo.vencidas h3{color:var(--rojo)}
+    .cxp-fila{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--linea)}
+    .cxp-fila .info{flex:1;min-width:0}
+    .cxp-fila .nom{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cxp-fila .det{font-size:var(--fs-sm);color:var(--gris)}
+    .cxp-fila .monto{font-weight:800;white-space:nowrap}
+    .cxp-tag{display:inline-block;font-size:var(--fs-xs);border-radius:999px;padding:1px 7px;margin-left:4px;background:var(--acento-suave);color:var(--acento);font-weight:700}
+    .cxp-tag.est{background:#fff4d6;color:#8a6300}
+    .cxp-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+    .cxp-form label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);color:var(--gris);font-weight:600}
+    .cxp-form input,.cxp-form select{font:inherit;font-size:16px;padding:9px;border:1px solid var(--linea);border-radius:6px;background:#fff;color:var(--tinta);min-width:0}
+    .cxp-form .full{grid-column:1/-1}
+    .cxp-form .acc{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+    .cxp-nota{font-size:var(--fs-sm);color:var(--gris);margin-top:6px}
+    .cxp-pago{background:var(--papel);border-radius:6px;padding:10px;margin:0 0 10px}
+    @media (max-width:520px){.cxp-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cxp-kpi.semana{grid-column:1/-1}}
+  </style>
+  <div class="cxp-kpis" id="cxpKpis"><div class="cargando">Cargando…</div></div>
+  <div class="card">
+    <h2>Cuentas por pagar</h2>
+    <div class="cap">Facturas de proveedores y gastos fijos de este local. Marcar "Pagada" no crea un registro: el pago entra por el cierre de caja o la cartola.</div>
+    <div class="cxp-barra" id="cxpFiltros">
+      <button class="cxp-chip on" data-f="todo">Todo</button>
+      <button class="cxp-chip" data-f="proveedor">Proveedores</button>
+      <button class="cxp-chip" data-f="gasto_fijo">Gastos fijos</button>
+      <span style="flex:1"></span>
+      <button class="cxp-btn" id="cxpNuevaBtn">+ Factura</button>
+    </div>
+    <div id="cxpFormFactura" class="hidden"></div>
+    <div id="cxpLista"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Gastos fijos</h2>
+    <div class="cap">Arriendo, sueldos, Previred, IVA, luz… Cada uno genera su pago solo cada mes. Si el monto varía, se usa el último pagado como estimado.</div>
+    <div id="cxpGastos"></div>
+    <button class="cxp-btn sec" id="cxpNuevoGastoBtn" style="margin-top:10px">+ Gasto fijo</button>
+    <div id="cxpFormGasto" class="hidden"></div>
+    <div id="cxpEquilibrio" class="cxp-nota"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Reglas de pago por proveedor</h2>
+    <div class="cap">Con la regla, la fecha de pago de cada factura se calcula sola.</div>
+    <div id="cxpReglas"></div>
+    <div class="cxp-form" id="cxpFormRegla">
+      <label class="full">Proveedor<input list="cxpProvLista" id="rgProv" autocomplete="off"></label>
+      <label>Regla<select id="rgTipo"><option value="dia_semana">Día fijo de la semana</option><option value="dias">Días de crédito</option><option value="contado">Contado</option></select></label>
+      <label id="rgValorLbl">Día<select id="rgDia"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="7">Domingo</option></select><input id="rgDias" type="number" inputmode="numeric" min="0" max="120" class="hidden" placeholder="30"></label>
+      <div class="acc"><button class="cxp-btn" id="rgGuardar">Guardar regla</button></div>
+    </div>
+  </div>
+  <datalist id="cxpProvLista"></datalist>
+</div>
 <div id="tab-cartolas" class="hidden">
   <div class="card">
     <h2>Subir cartola BancoEstado</h2>
@@ -1350,6 +1419,7 @@
       <button class="bi-sheet-item" data-ir="retiro"><span class="bi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H8"/><circle cx="16" cy="14" r="1.6"/></svg></span>Retiro utilidad</button>
       <button class="bi-sheet-item" data-ir="surtido"><span class="bi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Surtido</button>
       <button class="bi-sheet-item" data-ir="mermas"><span class="bi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg></span>Mermas</button>
+      <button class="bi-sheet-item" data-ir="pagar"><span class="bi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Por pagar</button>
       <button class="bi-sheet-item" data-ir="cartolas"><span class="bi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>Cartolas</button>
     </div>
   </div>
@@ -1777,14 +1847,14 @@ const faltaPOS=m=>!!m && (m.abonadoPOS||0)===0 && ((m.costos||0)+(m.gastoOpe||0)
 document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.onclick=()=>{
   if(!b.dataset.tab) return;
   document.querySelectorAll('.tabs button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
-  ['resumen','rentabilidad','retiro','surtido','mermas','registros','revisar','cierre','cartolas'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  ['resumen','rentabilidad','retiro','surtido','mermas','registros','revisar','cierre','cartolas','pagar'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
   try{ localStorage.setItem('tabActiva', b.dataset.tab); }catch(e){}
 });
 // ================= BARRA INFERIOR (solo celular vertical) =================
 // No duplica la lógica de pestañas: cada botón delega en el botón del riel
 // lateral que ya existe (.tabs button[data-tab]), que es quien cambia la
 // vista, marca .on y escribe localStorage. Aquí solo se refleja el estado.
-const BI_SECUNDARIAS = ['rentabilidad','retiro','surtido','mermas','cartolas'];
+const BI_SECUNDARIAS = ['rentabilidad','retiro','surtido','mermas','cartolas','pagar'];
 const biSheetOv = document.getElementById('biSheetOv');
 
 function biAbrirSheet(){
@@ -4161,6 +4231,221 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     caja.style.display='none';try{sessionStorage.setItem('pwaInstalarCerrado','1');}catch(e){}
   };
   window.addEventListener('appinstalled',function(){caja.style.display='none';});
+})();
+</script>
+<script>
+// ================= CUENTAS POR PAGAR (facturas de proveedores + gastos fijos) =================
+// Lee y escribe en finanzas-api (?action=cxp y acciones cxp_*). Marcar "Pagada" solo cierra
+// la cuenta: el gasto ya entra por el cierre de caja (efectivo) o la cartola (banco).
+(function(){
+  const $=id=>document.getElementById(id);
+  const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const DIAS_CORTO=['dom','lun','mar','mié','jue','vie','sáb'];
+  let CXP=null, filtro='todo', abiertaPago=null;
+
+  const fecha=iso=>{ if(!iso) return ''; const [a,m,d]=iso.split('-'); return d+'-'+m; };
+  const dow=iso=>new Date(iso+'T12:00:00Z').getUTCDay();
+  const sumar=(iso,n)=>{ const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+
+  async function cxpPost(action, extra){
+    const r=await fetch(WORKER_FINANZAS_URL,{method:'POST',body:JSON.stringify(Object.assign({action,token:TOKEN_FINANZAS,local:localActivo},extra||{}))});
+    return r.json();
+  }
+  async function cargar(){
+    try{
+      const r=await fetch(WORKER_FINANZAS_URL+'?action=cxp&token='+encodeURIComponent(TOKEN_FINANZAS)+'&local='+localActivo).then(r=>r.json());
+      if(!r.ok) throw new Error(r.error||'Error');
+      CXP=r; pintar();
+    }catch(e){
+      $('cxpLista').innerHTML='<div class="cargando">No se pudo cargar: '+escH(e.message)+'</div>';
+    }
+  }
+  window.cxpRecargar=cargar;
+
+  function nombreCuenta(c){ return c.tipo==='gasto_fijo' ? (c.concepto||'Gasto fijo') : (c.proveedor||'Proveedor'); }
+
+  function pintar(){
+    const hoy=CXP.hoy, finSemana=sumar(hoy,6); // hoy + 6 días
+    const pend=CXP.cuentas.filter(c=>c.estado==='pendiente');
+    const venc=pend.filter(c=>c.vence<hoy), sem=pend.filter(c=>c.vence>=hoy&&c.vence<=finSemana), prox30=pend.filter(c=>c.vence>finSemana&&c.vence<=sumar(hoy,30));
+    const tot=a=>a.reduce((s,c)=>s+Number(c.monto||0),0);
+    $('cxpKpis').innerHTML=
+      `<div class="cxp-kpi ${venc.length?'rojo':''}"><div class="t">Vencido</div><div class="v">${clp(tot(venc))}</div><div class="cxp-nota">${venc.length} cuenta${venc.length===1?'':'s'}</div></div>`+
+      `<div class="cxp-kpi"><div class="t">Próximos 7 días</div><div class="v">${clp(tot(sem))}</div><div class="cxp-nota">hasta el ${DIAS_CORTO[dow(finSemana)]} ${fecha(finSemana)}</div></div>`+
+      `<div class="cxp-kpi semana"><div class="t">Días 8 a 30</div><div class="v">${clp(tot(prox30))}</div><div class="cxp-nota">después de los próximos 7 días</div></div>`;
+    const b=$('badgePagar'); if(b){ if(venc.length){ b.textContent=venc.length; b.style.display=''; } else b.style.display='none'; }
+    $('cxpProvLista').innerHTML=(CXP.proveedores||[]).map(p=>`<option value="${escH(p)}">`).join('');
+
+    const vis=pend.filter(c=>filtro==='todo'||c.tipo===filtro);
+    const grupos=[];
+    const g1=vis.filter(c=>c.vence<hoy); if(g1.length) grupos.push(['Vencidas',g1,'vencidas']);
+    const porDia={}; vis.filter(c=>c.vence>=hoy&&c.vence<=finSemana).forEach(c=>(porDia[c.vence]=porDia[c.vence]||[]).push(c));
+    Object.keys(porDia).sort().forEach(d=>grupos.push([(d===hoy?'Hoy · ':'')+DIAS[dow(d)]+' '+fecha(d),porDia[d],'']));
+    const g3=vis.filter(c=>c.vence>finSemana); if(g3.length) grupos.push(['Próximas',g3,'']);
+    const pag=CXP.cuentas.filter(c=>c.estado==='pagada'&&(filtro==='todo'||c.tipo===filtro)).sort((a,b)=>String(b.fecha_pago).localeCompare(String(a.fecha_pago)));
+    let html=grupos.length?'':'<div class="cxp-nota" style="padding:12px 0">Nada pendiente. Agrega una factura con "+ Factura".</div>';
+    grupos.forEach(([tit,arr,cls])=>{
+      html+=`<div class="cxp-grupo ${cls}"><h3><span>${escH(tit)}</span><span class="tot">${clp(tot(arr))}</span></h3>`+arr.map(filaHTML).join('')+'</div>';
+    });
+    if(pag.length){
+      html+=`<details style="margin-top:14px"><summary class="cxp-nota" style="cursor:pointer">Pagadas últimos 45 días (${pag.length})</summary>`+pag.map(filaHTML).join('')+'</details>';
+    }
+    $('cxpLista').innerHTML=html;
+    pintarGastos(); pintarReglas();
+  }
+
+  function filaHTML(c){
+    const det=[];
+    if(c.tipo==='gasto_fijo') det.push('Gasto fijo');
+    if(c.n_factura) det.push('Fact. '+escH(c.n_factura));
+    if(c.fecha_doc) det.push('recibida '+fecha(c.fecha_doc));
+    if(c.estado==='pagada') det.push('pagada '+fecha(c.fecha_pago)+' · '+(c.cuenta==='BANCO'?'banco':'efectivo'));
+    else det.push('vence '+DIAS_CORTO[dow(c.vence)]+' '+fecha(c.vence));
+    const tag=c.estimado==1?'<span class="cxp-tag est">estimado</span>':'';
+    let acc;
+    if(c.estado==='pagada') acc=`<button class="cxp-btn sec peq" data-reabrir="${c.id}">Reabrir</button>`;
+    else acc=`<button class="cxp-btn peq" data-pagar="${c.id}">Pagar</button><button class="cxp-btn sec peq" data-editar="${c.id}" aria-label="Editar">✎</button>`;
+    let pago='';
+    if(abiertaPago===c.id){
+      pago=`<div class="cxp-pago"><div class="cxp-form">
+        <label>Monto<input id="pgMonto" inputmode="numeric" value="${clp(c.monto)}"></label>
+        <label>Fecha<input id="pgFecha" type="date" value="${CXP.hoy}"></label>
+        <label class="full">Cómo se pagó<select id="pgCuenta"><option value="EFECTIVO">Efectivo</option><option value="BANCO">Transferencia (banco)</option></select></label>
+        <div class="acc"><button class="cxp-btn" data-confirmar="${c.id}">Confirmar pago</button><button class="cxp-btn sec" data-cancelar="1">Cancelar</button></div>
+      </div></div>`;
+    }
+    return `<div class="cxp-fila"><div class="info"><div class="nom">${escH(nombreCuenta(c))}${tag}</div><div class="det">${det.join(' · ')}</div></div><div class="monto">${clp(c.monto)}</div>${acc}</div>${pago}`;
+  }
+
+  function formFactura(c){
+    const v=c||{};
+    const esGasto=v.tipo==='gasto_fijo';
+    $('cxpFormFactura').innerHTML=`<div class="cxp-pago"><div class="cxp-form">
+      ${esGasto?`<label class="full">Concepto<input id="ffConcepto" value="${escH(v.concepto||'')}"></label>`:
+      `<label class="full">Proveedor<input id="ffProv" list="cxpProvLista" autocomplete="off" value="${escH(v.proveedor||'')}"></label>`}
+      ${esGasto?'':`<label>N° factura<input id="ffNum" inputmode="numeric" value="${escH(v.n_factura||'')}"></label>
+      <label>Fecha factura<input id="ffFecha" type="date" value="${v.fecha_doc||(c?'':CXP.hoy)}"></label>`}
+      <label>Monto<input id="ffMonto" inputmode="numeric" value="${v.monto?clp(v.monto):''}"></label>
+      <label>Fecha de pago<input id="ffVence" type="date" value="${v.vence||''}"></label>
+      <div class="full cxp-nota" id="ffHint">${c?'':'Si dejas la fecha de pago vacía, se calcula con la regla del proveedor.'}</div>
+      <div class="acc"><button class="cxp-btn" id="ffGuardar">Guardar</button><button class="cxp-btn sec" id="ffCancelar">Cancelar</button>${c?`<span style="flex:1"></span><button class="cxp-btn rojo" id="ffEliminar">Eliminar</button>`:''}</div>
+    </div></div>`;
+    $('cxpFormFactura').classList.remove('hidden');
+    const montoIn=$('ffMonto'); montoIn.addEventListener('input',()=>{ const n=limpiarMonto(montoIn.value); montoIn.value=n?clp(n):''; });
+    const prov=$('ffProv');
+    if(prov) prov.addEventListener('input',()=>{
+      const r=(CXP.reglas||[]).find(x=>x.proveedor===prov.value.trim().toUpperCase());
+      $('ffHint').textContent=r?('Regla: '+(r.tipo==='dia_semana'?'se paga el '+DIAS[Number(r.valor)%7].toLowerCase()+' siguiente a la entrega':r.tipo==='dias'?r.valor+' días de crédito':'contado')):'Sin regla para este proveedor: indica la fecha de pago o crea la regla abajo.';
+    });
+    $('ffCancelar').onclick=()=>{ $('cxpFormFactura').classList.add('hidden'); };
+    $('ffGuardar').onclick=async()=>{
+      const valores={ id:v.id, tipo:esGasto?'gasto_fijo':'proveedor', monto:limpiarMonto(montoIn.value), vence:$('ffVence').value,
+        proveedor:prov?prov.value:'', concepto:esGasto?$('ffConcepto').value:(v.concepto||''), n_factura:$('ffNum')?$('ffNum').value.trim():'', fecha_doc:$('ffFecha')?$('ffFecha').value:'' };
+      $('ffGuardar').disabled=true;
+      const r=await cxpPost('cxp_guardar',{valores});
+      $('ffGuardar').disabled=false;
+      if(!r.ok){ alert(r.error||'No se pudo guardar'); return; }
+      $('cxpFormFactura').classList.add('hidden'); cargar();
+    };
+    if($('ffEliminar')) $('ffEliminar').onclick=async()=>{
+      if(!confirm('¿Eliminar esta cuenta por pagar?')) return;
+      const r=await cxpPost('cxp_eliminar',{id:v.id}); if(!r.ok){ alert(r.error); return; }
+      $('cxpFormFactura').classList.add('hidden'); cargar();
+    };
+    $('cxpFormFactura').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  $('cxpNuevaBtn').onclick=()=>{ if(CXP) formFactura(null); };
+  $('cxpFiltros').addEventListener('click',e=>{
+    const b=e.target.closest('[data-f]'); if(!b) return;
+    filtro=b.dataset.f; $('cxpFiltros').querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b)); pintar();
+  });
+  $('cxpLista').addEventListener('click',async e=>{
+    const t=e.target.closest('button'); if(!t) return;
+    const id=Number(t.dataset.pagar||t.dataset.editar||t.dataset.reabrir||t.dataset.confirmar||0);
+    if(t.dataset.pagar){ abiertaPago=id; pintar(); return; }
+    if(t.dataset.cancelar){ abiertaPago=null; pintar(); return; }
+    if(t.dataset.editar){ formFactura(CXP.cuentas.find(c=>c.id==id)); return; }
+    if(t.dataset.reabrir){ const r=await cxpPost('cxp_pagar',{id,reabrir:true}); if(!r.ok) alert(r.error); cargar(); return; }
+    if(t.dataset.confirmar){
+      t.disabled=true;
+      const r=await cxpPost('cxp_pagar',{id,monto:limpiarMonto($('pgMonto').value),fecha_pago:$('pgFecha').value,cuenta:$('pgCuenta').value});
+      if(!r.ok){ alert(r.error||'No se pudo'); t.disabled=false; return; }
+      abiertaPago=null; cargar();
+    }
+  });
+
+  // ----- Gastos fijos -----
+  function mensual(g){ const m=Number(g.monto)||0; return g.frecuencia==='semestral'?m/6:g.frecuencia==='anual'?m/12:m; }
+  function pintarGastos(){
+    const gs=CXP.gastos||[];
+    $('cxpGastos').innerHTML=gs.length?gs.map(g=>`<div class="cxp-fila"><div class="info"><div class="nom">${escH(g.concepto)}${g.variable==1?'<span class="cxp-tag est">varía</span>':''}</div><div class="det">día ${g.dia}${g.frecuencia==='mensual'?' de cada mes':' · '+g.frecuencia+' (meses '+escH(g.meses)+')'}</div></div><div class="monto">${clp(g.monto)}</div><button class="cxp-btn sec peq" data-gasto="${g.id}" aria-label="Editar">✎</button></div>`).join(''):
+      '<div class="cxp-nota">Aún no hay gastos fijos. Agrega arriendo, sueldos, Previred, IVA, luz…</div>';
+    const totMes=gs.reduce((s,g)=>s+mensual(g),0);
+    let margen=30, origen='supuesto 30%';
+    try{
+      const ms=(DATA&&DATA.meses||[]).filter(m=>!m.incompleto&&!(typeof faltaPOS==='function'&&faltaPOS(m)));
+      const ult=ms[ms.length-1];
+      if(ult&&ult.margenBruto>5&&ult.margenBruto<80){ margen=ult.margenBruto; origen='margen bruto de '+MESES_ES[ult.ym.split('-')[1]]; }
+    }catch(e){}
+    $('cxpEquilibrio').innerHTML=gs.length?`Gastos fijos al mes: <b>${clp(totMes)}</b>. Para cubrirlos necesitas vender <b>${clp(totMes/(margen/100)/30)} al día</b> (${margen.toFixed(1)}%, ${escH(origen)}).`:'';
+  }
+  function formGasto(g){
+    const v=g||{frecuencia:'mensual'};
+    $('cxpFormGasto').innerHTML=`<div class="cxp-pago" style="margin-top:10px"><div class="cxp-form">
+      <label class="full">Concepto<input id="gfConcepto" value="${escH(v.concepto||'')}" placeholder="Arriendo"></label>
+      <label>Monto<input id="gfMonto" inputmode="numeric" value="${v.monto?clp(v.monto):''}"></label>
+      <label>Día de pago<input id="gfDia" type="number" inputmode="numeric" min="1" max="31" value="${v.dia||''}"></label>
+      <label>Frecuencia<select id="gfFrec"><option value="mensual">Mensual</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label>
+      <label>Meses (ej. 1,7)<input id="gfMeses" value="${escH(v.meses||'')}" placeholder="solo si no es mensual"></label>
+      <label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gfVar" ${v.variable==1?'checked':''}> El monto varía cada mes (luz, IVA, Previred)</label>
+      <div class="acc"><button class="cxp-btn" id="gfGuardar">Guardar</button><button class="cxp-btn sec" id="gfCancelar">Cancelar</button>${g?'<span style="flex:1"></span><button class="cxp-btn rojo" id="gfQuitar">Quitar</button>':''}</div>
+    </div></div>`;
+    $('gfFrec').value=v.frecuencia||'mensual';
+    $('cxpFormGasto').classList.remove('hidden');
+    const mi=$('gfMonto'); mi.addEventListener('input',()=>{ const n=limpiarMonto(mi.value); mi.value=n?clp(n):''; });
+    $('gfCancelar').onclick=()=>$('cxpFormGasto').classList.add('hidden');
+    $('gfGuardar').onclick=async()=>{
+      const r=await cxpPost('cxp_gasto_fijo',{valores:{id:v.id,concepto:$('gfConcepto').value,monto:limpiarMonto(mi.value),dia:Number($('gfDia').value),frecuencia:$('gfFrec').value,meses:$('gfMeses').value,variable:$('gfVar').checked}});
+      if(!r.ok){ alert(r.error||'No se pudo guardar'); return; }
+      $('cxpFormGasto').classList.add('hidden'); cargar();
+    };
+    if($('gfQuitar')) $('gfQuitar').onclick=async()=>{
+      if(!confirm('¿Quitar este gasto fijo? Se borran sus pagos futuros pendientes.')) return;
+      const r=await cxpPost('cxp_gasto_fijo',{valores:{id:v.id,activo:0}}); if(!r.ok){ alert(r.error); return; }
+      $('cxpFormGasto').classList.add('hidden'); cargar();
+    };
+  }
+  $('cxpNuevoGastoBtn').onclick=()=>{ if(CXP) formGasto(null); };
+  $('cxpGastos').addEventListener('click',e=>{ const b=e.target.closest('[data-gasto]'); if(b) formGasto((CXP.gastos||[]).find(g=>g.id==b.dataset.gasto)); });
+
+  // ----- Reglas de pago -----
+  function pintarReglas(){
+    const rs=CXP.reglas||[];
+    $('cxpReglas').innerHTML=rs.length?rs.map(r=>`<div class="cxp-fila"><div class="info"><div class="nom">${escH(r.proveedor)}</div><div class="det">${r.tipo==='dia_semana'?'Todos los '+DIAS[Number(r.valor)%7].toLowerCase():r.tipo==='dias'?r.valor+' días de crédito':'Contado'}</div></div><button class="cxp-btn rojo peq" data-quitar-regla="${escH(r.proveedor)}">Quitar</button></div>`).join(''):'<div class="cxp-nota">Sin reglas.</div>';
+  }
+  $('rgTipo').onchange=()=>{
+    const t=$('rgTipo').value;
+    $('rgDia').classList.toggle('hidden',t!=='dia_semana'); $('rgDias').classList.toggle('hidden',t!=='dias');
+    $('rgValorLbl').style.visibility=t==='contado'?'hidden':'visible';
+  };
+  $('rgGuardar').onclick=async()=>{
+    const t=$('rgTipo').value;
+    const r=await cxpPost('cxp_regla',{proveedor:$('rgProv').value,tipo:t,valor:t==='dia_semana'?Number($('rgDia').value):Number($('rgDias').value)});
+    if(!r.ok){ alert(r.error||'No se pudo guardar'); return; }
+    $('rgProv').value=''; cargar();
+  };
+  $('cxpReglas').addEventListener('click',async e=>{
+    const b=e.target.closest('[data-quitar-regla]'); if(!b) return;
+    if(!confirm('¿Quitar la regla de '+b.dataset.quitarRegla+'?')) return;
+    const r=await cxpPost('cxp_regla',{proveedor:b.dataset.quitarRegla,tipo:''}); if(!r.ok) alert(r.error); cargar();
+  });
+
+  // Carga al abrir el panel (para el número de vencidas en el menú) y al entrar a la pestaña.
+  const btnTab=document.querySelector('.tabs button[data-tab="pagar"]');
+  if(btnTab) btnTab.addEventListener('click',()=>cargar());
+  if(TOKEN_FINANZAS) cargar();
 })();
 </script>
 </body>
