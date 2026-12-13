@@ -1297,6 +1297,10 @@
   <div class="card">
     <h2>Cuentas por pagar</h2>
     <div class="cap">Facturas de proveedores y gastos fijos de este local. Marcar "Pagada" no crea un registro: el pago entra por el cierre de caja o la cartola.</div>
+    <div class="cxp-barra" id="cxpVista">
+      <button class="cxp-chip on" data-v="mes">Por mes</button>
+      <button class="cxp-chip" data-v="fecha">Por fecha</button>
+    </div>
     <div class="cxp-barra" id="cxpFiltros">
       <button class="cxp-chip on" data-f="todo">Todo</button>
       <button class="cxp-chip" data-f="proveedor">Proveedores</button>
@@ -4243,7 +4247,8 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
   const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   const DIAS_CORTO=['dom','lun','mar','mié','jue','vie','sáb'];
-  let CXP=null, filtro='todo', abiertaPago=null;
+  let CXP=null, filtro='todo', abiertaPago=null, vista='mes';
+  try{ vista=localStorage.getItem('cxpVista')==='fecha'?'fecha':'mes'; }catch(e){}
 
   const fecha=iso=>{ if(!iso) return ''; const [a,m,d]=iso.split('-'); return d+'-'+m; };
   const dow=iso=>new Date(iso+'T12:00:00Z').getUTCDay();
@@ -4279,6 +4284,23 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     $('cxpProvLista').innerHTML=(CXP.proveedores||[]).map(p=>`<option value="${escH(p)}">`).join('');
 
     const vis=pend.filter(c=>filtro==='todo'||c.tipo===filtro);
+    $('cxpVista').querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===vista));
+    if(vista==='mes'){
+      const porMes={};
+      CXP.cuentas.filter(c=>filtro==='todo'||c.tipo===filtro).forEach(c=>{ const ym=String(c.vence).slice(0,7); (porMes[ym]=porMes[ym]||[]).push(c); });
+      const yms=Object.keys(porMes).sort();
+      let h=yms.length?'':'<div class="cxp-nota" style="padding:12px 0">Nada pendiente. Agrega una factura con "+ Factura".</div>';
+      yms.forEach(ym=>{
+        const arr=porMes[ym].sort((x,y)=>String(x.vence).localeCompare(String(y.vence))||x.id-y.id);
+        const pe=arr.filter(c=>c.estado==='pendiente'), pa=arr.filter(c=>c.estado==='pagada');
+        const hayVenc=pe.some(c=>c.vence<hoy), sinMonto=pe.filter(c=>!Number(c.monto)).length;
+        h+=`<div class="cxp-grupo ${hayVenc?'vencidas':''}"><h3><span>${MESES_ES[ym.slice(5)]} ${ym.slice(0,4)}</span><span class="tot">${clp(tot(arr))}</span></h3>
+          <div class="cxp-nota" style="margin:0 0 4px">Por pagar <b>${clp(tot(pe))}</b> (${pe.length}) · Pagado <b>${clp(tot(pa))}</b> (${pa.length})${sinMonto?` · ${sinMonto} sin monto`:''}</div>`+arr.map(filaHTML).join('')+'</div>';
+      });
+      $('cxpLista').innerHTML=h;
+      pintarGastos(); pintarReglas();
+      return;
+    }
     const grupos=[];
     const g1=vis.filter(c=>c.vence<hoy); if(g1.length) grupos.push(['Vencidas',g1,'vencidas']);
     const porDia={}; vis.filter(c=>c.vence>=hoy&&c.vence<=finSemana).forEach(c=>(porDia[c.vence]=porDia[c.vence]||[]).push(c));
@@ -4358,6 +4380,11 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
   }
 
   $('cxpNuevaBtn').onclick=()=>{ if(CXP) formFactura(null); };
+  $('cxpVista').addEventListener('click',e=>{
+    const b=e.target.closest('[data-v]'); if(!b) return;
+    vista=b.dataset.v; try{ localStorage.setItem('cxpVista',vista); }catch(_){}
+    if(CXP) pintar();
+  });
   $('cxpFiltros').addEventListener('click',e=>{
     const b=e.target.closest('[data-f]'); if(!b) return;
     filtro=b.dataset.f; $('cxpFiltros').querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b)); pintar();

@@ -3,7 +3,7 @@
 // - NUNCA cachea el HTML (siempre fresco, así el token/código nuevo entra al recargar).
 // - NUNCA intercepta la llamada a Apps Script ni nada de otro dominio
 //   (si lo hiciera, rompería la carga de datos por el redirect de Google).
-const CACHE = 'marin-v7';
+const CACHE = 'marin-v8';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 
