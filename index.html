@@ -4327,7 +4327,7 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     else det.push('vence '+DIAS_CORTO[dow(c.vence)]+' '+fecha(c.vence));
     const tag=c.estimado==1?'<span class="cxp-tag est">estimado</span>':'';
     let acc;
-    if(c.estado==='pagada') acc=`<button class="cxp-btn sec peq" data-reabrir="${c.id}">Reabrir</button>`;
+    if(c.estado==='pagada') acc=`<button class="cxp-btn sec peq" data-reabrir="${c.id}" title="Vuelve a dejarla como pendiente">Deshacer pago</button>`;
     else acc=`<button class="cxp-btn peq" data-pagar="${c.id}">Pagar</button><button class="cxp-btn sec peq" data-editar="${c.id}" aria-label="Editar">✎</button>`;
     let pago='';
     if(abiertaPago===c.id){
@@ -4389,13 +4389,14 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     const b=e.target.closest('[data-f]'); if(!b) return;
     filtro=b.dataset.f; $('cxpFiltros').querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b)); pintar();
   });
+  $('cxpLista').addEventListener('input',e=>{ if(e.target.id!=='pgMonto') return; const n=limpiarMonto(e.target.value); e.target.value=n?clp(n):''; });
   $('cxpLista').addEventListener('click',async e=>{
     const t=e.target.closest('button'); if(!t) return;
     const id=Number(t.dataset.pagar||t.dataset.editar||t.dataset.reabrir||t.dataset.confirmar||0);
     if(t.dataset.pagar){ abiertaPago=id; pintar(); return; }
     if(t.dataset.cancelar){ abiertaPago=null; pintar(); return; }
     if(t.dataset.editar){ formFactura(CXP.cuentas.find(c=>c.id==id)); return; }
-    if(t.dataset.reabrir){ const r=await cxpPost('cxp_pagar',{id,reabrir:true}); if(!r.ok) alert(r.error); cargar(); return; }
+    if(t.dataset.reabrir){ if(!confirm('¿Deshacer este pago? Vuelve a quedar como pendiente.')) return; const r=await cxpPost('cxp_pagar',{id,reabrir:true}); if(!r.ok) alert(r.error); cargar(); return; }
     if(t.dataset.confirmar){
       t.disabled=true;
       const r=await cxpPost('cxp_pagar',{id,monto:limpiarMonto($('pgMonto').value),fecha_pago:$('pgFecha').value,cuenta:$('pgCuenta').value});
