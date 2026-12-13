@@ -1291,6 +1291,42 @@
     .cxp-form .acc{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
     .cxp-nota{font-size:var(--fs-sm);color:var(--gris);margin-top:6px}
     .cxp-pago{background:var(--papel);border-radius:6px;padding:10px;margin:0 0 10px}
+    /* Lista compacta (estilo lista de objetos): nombre + estado a la izquierda, monto a la derecha */
+    .cxp-mes{margin-top:14px}
+    .cxp-mes:first-child{margin-top:4px}
+    .cxp-mes-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:8px 0 6px;border-bottom:2px solid var(--tinta)}
+    .cxp-mes-h.venc{border-bottom-color:var(--rojo)}
+    .cxp-mes-t{font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta)}
+    .cxp-mes-s{font-size:var(--fs-xs);color:var(--gris);margin-top:2px;white-space:nowrap}
+    .cxp-mes-m{text-align:right;white-space:nowrap}
+    .cxp-mes-v{font-size:var(--fs-lg);font-weight:800;font-variant-numeric:tabular-nums}
+    .cxp-mes-h.venc .cxp-mes-v{color:var(--rojo)}
+    .cxp-item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n m' 'd a';align-items:center;column-gap:12px;row-gap:0;padding:6px 0 6px 10px;border-bottom:1px solid var(--linea);border-left:3px solid transparent}
+    .cxp-item.venc{border-left-color:var(--rojo);background:linear-gradient(90deg,var(--rojo-suave),transparent 70%)}
+    .cxp-item-n{grid-area:n;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+    .cxp-item-d{grid-area:d;font-size:var(--fs-xs);color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cxp-item-m{grid-area:m;font-weight:800;font-size:var(--fs-md);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+    .cxp-item-m.cero{font-weight:600;font-size:var(--fs-xs);color:var(--gris);font-style:italic}
+    .cxp-item-a{grid-area:a;display:flex;align-items:center;justify-content:flex-end;gap:2px;min-height:30px}
+    .cxp-est{font-weight:700;color:var(--tinta)}
+    .cxp-est.venc{color:var(--rojo)}
+    .cxp-est.hoy{color:#fff;background:var(--acento);border-radius:3px;padding:0 6px}
+    .cxp-est.pronto{color:var(--ambar);background:var(--ambar-suave);border-radius:3px;padding:0 6px}
+    .cxp-est.semana{color:var(--acento)}
+    .cxp-est.ok{color:var(--verde)}
+    .cxp-acc{border:1px solid var(--acento);background:var(--acento);color:#fff;border-radius:4px;padding:0 14px;height:30px;font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer}
+    .cxp-acc.sec{background:#fff;color:var(--acento)}
+    .cxp-mas{border:none;background:none;color:var(--gris);width:30px;height:30px;font-size:20px;line-height:1;cursor:pointer;border-radius:4px}
+    .cxp-mas:hover,.cxp-mas[aria-expanded="true"]{background:var(--papel);color:var(--tinta)}
+    .cxp-menu{position:absolute;right:0;top:calc(100% - 6px);z-index:5;background:#fff;border:1px solid var(--linea);border-radius:4px;box-shadow:var(--sombra);min-width:160px;padding:4px 0}
+    .cxp-menu button{display:block;width:100%;text-align:left;border:none;background:none;font:inherit;padding:10px 14px;cursor:pointer;color:var(--tinta)}
+    .cxp-menu button:hover{background:var(--papel)}
+    .cxp-menu [data-reabrir]{color:var(--rojo)}
+    .cxp-menu-i{padding:8px 14px 6px;font-size:var(--fs-xs);color:var(--gris);border-bottom:1px solid var(--linea)}
+    .cxp-item.pagada .cxp-item-n,.cxp-item.pagada .cxp-item-m{color:var(--gris);font-weight:600}
+    .cxp-pag-t{display:flex;justify-content:space-between;width:100%;border:none;background:none;font:inherit;font-size:var(--fs-xs);color:var(--gris);font-weight:700;padding:10px 0 6px;cursor:pointer}
+    .cxp-vacio{font-size:var(--fs-sm);color:var(--gris);padding:14px 0}
+    .cxp-item + .cxp-pago{margin-top:8px}
     @media (max-width:520px){.cxp-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cxp-kpi.semana{grid-column:1/-1}}
   </style>
   <div class="cxp-kpis" id="cxpKpis"><div class="cargando">Cargando…</div></div>
@@ -4247,7 +4283,8 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
   const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   const DIAS_CORTO=['dom','lun','mar','mié','jue','vie','sáb'];
-  let CXP=null, filtro='todo', abiertaPago=null, vista='mes';
+  let CXP=null, filtro='todo', abiertaPago=null, vista='mes', menuAbierto=null;
+  const pagAbiertas=new Map();
   try{ vista=localStorage.getItem('cxpVista')==='fecha'?'fecha':'mes'; }catch(e){}
 
   const fecha=iso=>{ if(!iso) return ''; const [a,m,d]=iso.split('-'); return d+'-'+m; };
@@ -4285,60 +4322,96 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
 
     const vis=pend.filter(c=>filtro==='todo'||c.tipo===filtro);
     $('cxpVista').querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===vista));
+    const vacio='<div class="cxp-vacio">Nada pendiente. Agrega una factura con "+ Factura".</div>';
     if(vista==='mes'){
       const porMes={};
       CXP.cuentas.filter(c=>filtro==='todo'||c.tipo===filtro).forEach(c=>{ const ym=String(c.vence).slice(0,7); (porMes[ym]=porMes[ym]||[]).push(c); });
       const yms=Object.keys(porMes).sort();
-      let h=yms.length?'':'<div class="cxp-nota" style="padding:12px 0">Nada pendiente. Agrega una factura con "+ Factura".</div>';
+      let h=yms.length?'':vacio;
       yms.forEach(ym=>{
         const arr=porMes[ym].sort((x,y)=>String(x.vence).localeCompare(String(y.vence))||x.id-y.id);
         const pe=arr.filter(c=>c.estado==='pendiente'), pa=arr.filter(c=>c.estado==='pagada');
-        const hayVenc=pe.some(c=>c.vence<hoy), sinMonto=pe.filter(c=>!Number(c.monto)).length;
-        h+=`<div class="cxp-grupo ${hayVenc?'vencidas':''}"><h3><span>${MESES_ES[ym.slice(5)]} ${ym.slice(0,4)}</span><span class="tot">${clp(tot(arr))}</span></h3>
-          <div class="cxp-nota" style="margin:0 0 4px">Por pagar <b>${clp(tot(pe))}</b> (${pe.length}) · Pagado <b>${clp(tot(pa))}</b> (${pa.length})${sinMonto?` · ${sinMonto} sin monto`:''}</div>`+arr.map(filaHTML).join('')+'</div>';
+        const hayVenc=pe.some(c=>c.vence<hoy);
+        const resumen=[]; if(pe.length) resumen.push(pe.length+' pendiente'+(pe.length===1?'':'s')); if(pa.length) resumen.push(pa.length+' pagada'+(pa.length===1?'':'s'));
+        h+=`<section class="cxp-mes"><header class="cxp-mes-h${hayVenc?' venc':''}">
+            <div><div class="cxp-mes-t">${MESES_ES[ym.slice(5)]} ${ym.slice(0,4)}</div><div class="cxp-mes-s">${resumen.join(' · ')}</div></div>
+            <div class="cxp-mes-m"><div class="cxp-mes-v">${clp(tot(pe))}</div><div class="cxp-mes-s">por pagar${pa.length?' de '+clp(tot(arr)):''}</div></div>
+          </header>`+pe.map(filaHTML).join('')+bloquePagadas(pa,'m'+ym,!pe.length)+'</section>';
       });
       $('cxpLista').innerHTML=h;
       pintarGastos(); pintarReglas();
       return;
     }
     const grupos=[];
-    const g1=vis.filter(c=>c.vence<hoy); if(g1.length) grupos.push(['Vencidas',g1,'vencidas']);
+    const g1=vis.filter(c=>c.vence<hoy); if(g1.length) grupos.push(['Vencidas',g1,' venc']);
     const porDia={}; vis.filter(c=>c.vence>=hoy&&c.vence<=finSemana).forEach(c=>(porDia[c.vence]=porDia[c.vence]||[]).push(c));
-    Object.keys(porDia).sort().forEach(d=>grupos.push([(d===hoy?'Hoy · ':'')+DIAS[dow(d)]+' '+fecha(d),porDia[d],'']));
-    const g3=vis.filter(c=>c.vence>finSemana); if(g3.length) grupos.push(['Próximas',g3,'']);
+    Object.keys(porDia).sort().forEach(d=>grupos.push([(d===hoy?'Hoy · ':'')+DIAS[dow(d)]+' '+fechaCorta(d),porDia[d],'']));
+    const g3=vis.filter(c=>c.vence>finSemana); if(g3.length) grupos.push(['Más adelante',g3,'']);
     const pag=CXP.cuentas.filter(c=>c.estado==='pagada'&&(filtro==='todo'||c.tipo===filtro)).sort((a,b)=>String(b.fecha_pago).localeCompare(String(a.fecha_pago)));
-    let html=grupos.length?'':'<div class="cxp-nota" style="padding:12px 0">Nada pendiente. Agrega una factura con "+ Factura".</div>';
+    let html=grupos.length?'':vacio;
     grupos.forEach(([tit,arr,cls])=>{
-      html+=`<div class="cxp-grupo ${cls}"><h3><span>${escH(tit)}</span><span class="tot">${clp(tot(arr))}</span></h3>`+arr.map(filaHTML).join('')+'</div>';
+      html+=`<section class="cxp-mes"><header class="cxp-mes-h${cls}"><div><div class="cxp-mes-t">${escH(tit)}</div><div class="cxp-mes-s">${arr.length} pendiente${arr.length===1?'':'s'}</div></div><div class="cxp-mes-m"><div class="cxp-mes-v">${clp(tot(arr))}</div></div></header>`+arr.map(filaHTML).join('')+'</section>';
     });
-    if(pag.length){
-      html+=`<details style="margin-top:14px"><summary class="cxp-nota" style="cursor:pointer">Pagadas últimos 45 días (${pag.length})</summary>`+pag.map(filaHTML).join('')+'</details>';
-    }
+    if(pag.length) html+='<section class="cxp-mes">'+bloquePagadas(pag,'f',false,'Pagadas últimos 45 días')+'</section>';
     $('cxpLista').innerHTML=html;
     pintarGastos(); pintarReglas();
   }
 
+  // Pagadas: bloque plegable debajo de las pendientes (abierto si el mes no tiene pendientes).
+  function bloquePagadas(pa,clave,abiertoPorDefecto,titulo){
+    if(!pa.length) return '';
+    const abierto=pagAbiertas.has(clave)?pagAbiertas.get(clave):abiertoPorDefecto;
+    const tot=pa.reduce((s,c)=>s+Number(c.monto||0),0);
+    return `<button class="cxp-pag-t" data-verpag="${escH(clave)}" aria-expanded="${abierto}"><span>${abierto?'▾':'▸'} ${escH(titulo||'Pagadas')} (${pa.length})</span><span>${clp(tot)}</span></button>`+
+      (abierto?'<div class="cxp-pagadas">'+pa.map(filaHTML).join('')+'</div>':'');
+  }
+
+  const MES_CORTO=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const fechaCorta=iso=>{ if(!iso) return ''; const [,m,d]=iso.split('-'); return Number(d)+' '+MES_CORTO[Number(m)-1]; };
+  const difDias=(a,b)=>Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5);
+
+  // Estado de vencimiento: [clase del indicador, texto]. Más de 7 días: sin indicador, solo la fecha.
+  function estadoVence(c){
+    if(c.estado==='pagada') return ['ok','Pagada '+fechaCorta(c.fecha_pago)];
+    const d=difDias(CXP.hoy,c.vence);
+    if(d<0) return ['venc','Vencida hace '+(-d)+' día'+(d===-1?'':'s')];
+    if(d===0) return ['hoy','Vence hoy'];
+    if(d===1) return ['pronto','Vence mañana'];
+    if(d<=3) return ['pronto','Vence en '+d+' días'];
+    if(d<=7) return ['semana','Vence en '+d+' días'];
+    return ['','Vence '+fechaCorta(c.vence)];
+  }
+
   function filaHTML(c){
-    const det=[];
-    if(c.tipo==='gasto_fijo') det.push('Gasto fijo');
-    if(c.n_factura) det.push('Fact. '+escH(c.n_factura));
-    if(c.fecha_doc) det.push('recibida '+fecha(c.fecha_doc));
-    if(c.estado==='pagada') det.push('pagada '+fecha(c.fecha_pago)+' · '+(c.cuenta==='BANCO'?'banco':'efectivo'));
-    else det.push('vence '+DIAS_CORTO[dow(c.vence)]+' '+fecha(c.vence));
-    const tag=c.estimado==1?'<span class="cxp-tag est">estimado</span>':'';
+    const pagada=c.estado==='pagada', monto=Number(c.monto)||0;
+    const [cls,txt]=estadoVence(c);
+    const sec=[];
+    if(!pagada&&cls) sec.push(fechaCorta(c.vence));
+    if(pagada) sec.push(c.cuenta==='BANCO'?'banco':'efectivo');
+    if(c.n_factura) sec.push('Fact. '+escH(c.n_factura));
+    if(c.estimado==1&&!pagada&&monto) sec.push('estimado');
     let acc;
-    if(c.estado==='pagada') acc=`<button class="cxp-btn sec peq" data-reabrir="${c.id}" title="Vuelve a dejarla como pendiente">Deshacer pago</button>`;
-    else acc=`<button class="cxp-btn peq" data-pagar="${c.id}">Pagar</button><button class="cxp-btn sec peq" data-editar="${c.id}" aria-label="Editar">✎</button>`;
+    if(pagada) acc='';
+    else if(!monto) acc=`<button class="cxp-acc sec" data-pagar="${c.id}">Anotar</button>`;
+    else acc=`<button class="cxp-acc" data-pagar="${c.id}">Pagar</button>`;
+    const menu=menuAbierto===c.id?`<div class="cxp-menu" role="menu">${c.fecha_doc?`<div class="cxp-menu-i">Factura recibida ${fechaCorta(c.fecha_doc)}</div>`:''}${pagada
+        ?`<button role="menuitem" data-reabrir="${c.id}">Deshacer pago</button>`
+        :`<button role="menuitem" data-editar="${c.id}">Editar</button>`}</div>`:'';
     let pago='';
     if(abiertaPago===c.id){
       pago=`<div class="cxp-pago"><div class="cxp-form">
-        <label>Monto<input id="pgMonto" inputmode="numeric" value="${clp(c.monto)}"></label>
+        <label>Monto<input id="pgMonto" inputmode="numeric" value="${monto?clp(monto):''}" placeholder="$0"></label>
         <label>Fecha<input id="pgFecha" type="date" value="${CXP.hoy}"></label>
         <label class="full">Cómo se pagó<select id="pgCuenta"><option value="EFECTIVO">Efectivo</option><option value="BANCO">Transferencia (banco)</option></select></label>
         <div class="acc"><button class="cxp-btn" data-confirmar="${c.id}">Confirmar pago</button><button class="cxp-btn sec" data-cancelar="1">Cancelar</button></div>
       </div></div>`;
     }
-    return `<div class="cxp-fila"><div class="info"><div class="nom">${escH(nombreCuenta(c))}${tag}</div><div class="det">${det.join(' · ')}</div></div><div class="monto">${clp(c.monto)}</div>${acc}</div>${pago}`;
+    return `<div class="cxp-item${pagada?' pagada':''}${cls==='venc'?' venc':''}">
+      <div class="cxp-item-n">${escH(nombreCuenta(c))}</div>
+      <div class="cxp-item-m${monto?'':' cero'}">${monto?clp(monto):'Sin monto'}</div>
+      <div class="cxp-item-d"><span class="cxp-est ${cls}">${txt}</span>${sec.length?'<span class="cxp-item-x"> · '+sec.join(' · ')+'</span>':''}</div>
+      <div class="cxp-item-a">${acc}<button class="cxp-mas" data-menu="${c.id}" aria-label="Más acciones" aria-haspopup="menu" aria-expanded="${menuAbierto===c.id}">⋮</button>${menu}</div>
+    </div>${pago}`;
   }
 
   function formFactura(c){
@@ -4389,9 +4462,13 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     const b=e.target.closest('[data-f]'); if(!b) return;
     filtro=b.dataset.f; $('cxpFiltros').querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b)); pintar();
   });
+  document.addEventListener('click',e=>{ if(menuAbierto!==null&&!e.target.closest('.cxp-mas,.cxp-menu')){ menuAbierto=null; if(CXP) pintar(); } });
   $('cxpLista').addEventListener('input',e=>{ if(e.target.id!=='pgMonto') return; const n=limpiarMonto(e.target.value); e.target.value=n?clp(n):''; });
   $('cxpLista').addEventListener('click',async e=>{
     const t=e.target.closest('button'); if(!t) return;
+    if(t.dataset.menu){ const m=Number(t.dataset.menu); menuAbierto=menuAbierto===m?null:m; pintar(); return; }
+    if(t.dataset.verpag){ const k=t.dataset.verpag; pagAbiertas.set(k,t.getAttribute('aria-expanded')!=='true'); pintar(); return; }
+    if(menuAbierto!==null){ menuAbierto=null; pintar(); }
     const id=Number(t.dataset.pagar||t.dataset.editar||t.dataset.reabrir||t.dataset.confirmar||0);
     if(t.dataset.pagar){ abiertaPago=id; pintar(); return; }
     if(t.dataset.cancelar){ abiertaPago=null; pintar(); return; }
