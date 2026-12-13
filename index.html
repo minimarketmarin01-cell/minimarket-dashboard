@@ -4484,10 +4484,16 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
   });
 
   // ----- Gastos fijos -----
-  function mensual(g){ const m=Number(g.monto)||0; return g.frecuencia==='semestral'?m/6:g.frecuencia==='anual'?m/12:m; }
+  function mensual(g){ const m=Number(g.monto)||0; return g.frecuencia==='semestral'?m/6:g.frecuencia==='anual'?m/12:g.frecuencia==='semanal'?m*52/12:g.frecuencia==='diaria'?m*365/12:m; }
+  const DIAS_SEM=['','lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  function cuandoGasto(g){
+    if(g.frecuencia==='semanal') return 'cada '+(DIAS_SEM[g.dia]||'semana');
+    if(g.frecuencia==='diaria') return 'todos los días · se anota a fin de mes';
+    return 'día '+g.dia+(g.frecuencia==='mensual'?' de cada mes':' · '+g.frecuencia+' (meses '+escH(g.meses)+')');
+  }
   function pintarGastos(){
     const gs=CXP.gastos||[];
-    $('cxpGastos').innerHTML=gs.length?gs.map(g=>`<div class="cxp-fila"><div class="info"><div class="nom">${escH(g.concepto)}${g.variable==1?'<span class="cxp-tag est">varía</span>':''}</div><div class="det">día ${g.dia}${g.frecuencia==='mensual'?' de cada mes':' · '+g.frecuencia+' (meses '+escH(g.meses)+')'}</div></div><div class="monto">${clp(g.monto)}</div><button class="cxp-btn sec peq" data-gasto="${g.id}" aria-label="Editar">✎</button></div>`).join(''):
+    $('cxpGastos').innerHTML=gs.length?gs.map(g=>`<div class="cxp-fila"><div class="info"><div class="nom">${escH(g.concepto)}${g.variable==1?'<span class="cxp-tag est">varía</span>':''}</div><div class="det">${cuandoGasto(g)}</div></div><div class="monto">${clp(g.monto)}${g.frecuencia==='semanal'?'<span class="cxp-nota"> /sem</span>':g.frecuencia==='diaria'?'<span class="cxp-nota"> /día</span>':''}</div><button class="cxp-btn sec peq" data-gasto="${g.id}" aria-label="Editar">✎</button></div>`).join(''):
       '<div class="cxp-nota">Aún no hay gastos fijos. Agrega arriendo, sueldos, Previred, IVA, luz…</div>';
     const totMes=gs.reduce((s,g)=>s+mensual(g),0);
     let margen=30, origen='supuesto 30%';
@@ -4503,18 +4509,28 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     $('cxpFormGasto').innerHTML=`<div class="cxp-pago" style="margin-top:10px"><div class="cxp-form">
       <label class="full">Concepto<input id="gfConcepto" value="${escH(v.concepto||'')}" placeholder="Arriendo"></label>
       <label>Monto<input id="gfMonto" inputmode="numeric" value="${v.monto?clp(v.monto):''}"></label>
-      <label>Día de pago<input id="gfDia" type="number" inputmode="numeric" min="1" max="31" value="${v.dia||''}"></label>
-      <label>Frecuencia<select id="gfFrec"><option value="mensual">Mensual</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label>
-      <label>Meses (ej. 1,7)<input id="gfMeses" value="${escH(v.meses||'')}" placeholder="solo si no es mensual"></label>
+      <label>Frecuencia<select id="gfFrec"><option value="mensual">Mensual</option><option value="semanal">Semanal</option><option value="diaria">Diaria</option><option value="semestral">Semestral</option><option value="anual">Anual</option></select></label>
+      <label id="gfDiaL">Día de pago<input id="gfDia" type="number" inputmode="numeric" min="1" max="31" value="${v.frecuencia==='semanal'?'':(v.dia||'')}"></label>
+      <label id="gfSemL">Día de la semana<select id="gfSem">${DIAS_SEM.slice(1).map((d,i)=>`<option value="${i+1}">${d[0].toUpperCase()+d.slice(1)}</option>`).join('')}</select></label>
+      <label id="gfMesesL">Meses (ej. 1,7)<input id="gfMeses" value="${escH(v.meses||'')}"></label>
+      <div class="full cxp-nota" id="gfAyuda"></div>
       <label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gfVar" ${v.variable==1?'checked':''}> El monto varía cada mes (luz, IVA, Previred)</label>
       <div class="acc"><button class="cxp-btn" id="gfGuardar">Guardar</button><button class="cxp-btn sec" id="gfCancelar">Cancelar</button>${g?'<span style="flex:1"></span><button class="cxp-btn rojo" id="gfQuitar">Quitar</button>':''}</div>
     </div></div>`;
     $('gfFrec').value=v.frecuencia||'mensual';
+    $('gfSem').value=v.frecuencia==='semanal'?String(v.dia||5):'5';
+    const ajustarFrec=()=>{ const f=$('gfFrec').value;
+      $('gfDiaL').style.display=(f==='semanal'||f==='diaria')?'none':'';
+      $('gfSemL').style.display=f==='semanal'?'':'none';
+      $('gfMesesL').style.display=(f==='semestral'||f==='anual')?'':'none';
+      $('gfAyuda').textContent=f==='diaria'?'Monto por día. Se anota una sola cuenta a fin de mes (monto × días).':f==='semanal'?'Monto de cada semana.':'';
+    };
+    $('gfFrec').onchange=ajustarFrec; ajustarFrec();
     $('cxpFormGasto').classList.remove('hidden');
     const mi=$('gfMonto'); mi.addEventListener('input',()=>{ const n=limpiarMonto(mi.value); mi.value=n?clp(n):''; });
     $('gfCancelar').onclick=()=>$('cxpFormGasto').classList.add('hidden');
     $('gfGuardar').onclick=async()=>{
-      const r=await cxpPost('cxp_gasto_fijo',{valores:{id:v.id,concepto:$('gfConcepto').value,monto:limpiarMonto(mi.value),dia:Number($('gfDia').value),frecuencia:$('gfFrec').value,meses:$('gfMeses').value,variable:$('gfVar').checked}});
+      const r=await cxpPost('cxp_gasto_fijo',{valores:{id:v.id,concepto:$('gfConcepto').value,monto:limpiarMonto(mi.value),dia:$('gfFrec').value==='semanal'?Number($('gfSem').value):$('gfFrec').value==='diaria'?1:Number($('gfDia').value),frecuencia:$('gfFrec').value,meses:$('gfMeses').value,variable:$('gfVar').checked}});
       if(!r.ok){ alert(r.error||'No se pudo guardar'); return; }
       $('cxpFormGasto').classList.add('hidden'); cargar();
     };
