@@ -1304,6 +1304,7 @@
       <span style="flex:1"></span>
       <button class="cxp-btn" id="cxpNuevaBtn">+ Factura</button>
     </div>
+    <div class="cxp-barra"><button class="cxp-btn sec peq" id="cxpAvisoBtn">🔔 Aviso diario 9:00</button><span class="cxp-nota" id="cxpAvisoEstado"></span></div>
     <div id="cxpFormFactura" class="hidden"></div>
     <div id="cxpLista"></div>
   </div>
@@ -4328,7 +4329,7 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
       <label>Fecha factura<input id="ffFecha" type="date" value="${v.fecha_doc||(c?'':CXP.hoy)}"></label>`}
       <label>Monto<input id="ffMonto" inputmode="numeric" value="${v.monto?clp(v.monto):''}"></label>
       <label>Fecha de pago<input id="ffVence" type="date" value="${v.vence||''}"></label>
-      <div class="full cxp-nota" id="ffHint">${c?'':'Si dejas la fecha de pago vacía, se calcula con la regla del proveedor.'}</div>
+      <div class="full cxp-nota" id="ffHint">${c?'':'Si dejas la fecha de pago vacía, se calcula con la regla del proveedor (sin regla = contado).'}</div>
       <div class="acc"><button class="cxp-btn" id="ffGuardar">Guardar</button><button class="cxp-btn sec" id="ffCancelar">Cancelar</button>${c?`<span style="flex:1"></span><button class="cxp-btn rojo" id="ffEliminar">Eliminar</button>`:''}</div>
     </div></div>`;
     $('cxpFormFactura').classList.remove('hidden');
@@ -4336,7 +4337,7 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     const prov=$('ffProv');
     if(prov) prov.addEventListener('input',()=>{
       const r=(CXP.reglas||[]).find(x=>x.proveedor===prov.value.trim().toUpperCase());
-      $('ffHint').textContent=r?('Regla: '+(r.tipo==='dia_semana'?'se paga el '+DIAS[Number(r.valor)%7].toLowerCase()+' siguiente a la entrega':r.tipo==='dias'?r.valor+' días de crédito':'contado')):'Sin regla para este proveedor: indica la fecha de pago o crea la regla abajo.';
+      $('ffHint').textContent=r?('Regla: '+(r.tipo==='dia_semana'?'se paga el '+DIAS[Number(r.valor)%7].toLowerCase()+' siguiente a la entrega':r.tipo==='dias'?r.valor+' días de crédito':'contado')):'Contado: se paga el mismo día de la factura (solo San Jorge y PF tienen crédito).';
     });
     $('ffCancelar').onclick=()=>{ $('cxpFormFactura').classList.add('hidden'); };
     $('ffGuardar').onclick=async()=>{
@@ -4441,6 +4442,38 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
     if(!confirm('¿Quitar la regla de '+b.dataset.quitarRegla+'?')) return;
     const r=await cxpPost('cxp_regla',{proveedor:b.dataset.quitarRegla,tipo:''}); if(!r.ok) alert(r.error); cargar();
   });
+
+  // ----- Aviso diario (push) -----
+  // La clave pública VAPID es la misma de marin-api, que es quien manda el aviso a las 9:00.
+  const b64=s=>{ const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
+  async function estadoAviso(){
+    const est=$('cxpAvisoEstado'), btn=$('cxpAvisoBtn');
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){ btn.disabled=true; est.textContent='Este navegador no permite avisos (en iPhone, instala la app en la pantalla de inicio).'; return null; }
+    const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+    btn.textContent=sub?'🔕 Desactivar aviso':'🔔 Aviso diario 9:00';
+    est.textContent=sub?'Activo en este celular: te llega lo que vence hoy en ambos locales.':'';
+    return sub;
+  }
+  $('cxpAvisoBtn').onclick=async()=>{
+    const btn=$('cxpAvisoBtn'); btn.disabled=true;
+    try{
+      const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+      if(sub){
+        await cxpPost('push_finanzas_quitar',{local:'marin',endpoint:sub.endpoint}); await sub.unsubscribe();
+      }else{
+        if(await Notification.requestPermission()!=='granted') throw new Error('Permiso de notificaciones denegado');
+        const k=await fetch('https://znywepjclzhgkctzrjxb.supabase.co/functions/v1/marin-api?action=vapid_public_key').then(r=>r.json());
+        if(!k.key) throw new Error('Falta la clave del servidor');
+        const nueva=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)});
+        const r=await cxpPost('push_finanzas_guardar',{local:'marin',subscription:nueva.toJSON()});
+        if(!r.ok){ await nueva.unsubscribe(); throw new Error(r.error||'No se pudo guardar'); }
+      }
+    }catch(e){ alert(e.message); }
+    btn.disabled=false; estadoAviso();
+  };
+  estadoAviso().catch(()=>{});
+  if(new URLSearchParams(location.search).get('tab')==='pagar'){ try{ localStorage.setItem('tabActiva','pagar'); }catch(e){} }
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data&&ev.data.irA==='pagar'){ const bt=document.querySelector('.tabs button[data-tab="pagar"]'); if(bt) bt.click(); } });
 
   // Carga al abrir el panel (para el número de vencidas en el menú) y al entrar a la pestaña.
   const btnTab=document.querySelector('.tabs button[data-tab="pagar"]');
