@@ -1326,6 +1326,9 @@
     .cxp-menu-i{padding:8px 14px 6px;font-size:var(--fs-xs);color:var(--gris);border-bottom:1px solid var(--linea)}
     .cxp-item.pagada .cxp-item-n,.cxp-item.pagada .cxp-item-m{color:var(--gris);font-weight:600}
     .cxp-pag-t{display:flex;justify-content:space-between;width:100%;border:none;background:none;font:inherit;font-size:var(--fs-xs);color:var(--gris);font-weight:700;padding:10px 0 6px;cursor:pointer}
+    .cxp-recs{margin:0 0 6px;border:1px solid var(--linea);border-left:3px solid var(--acento);background:var(--acento-suave);border-radius:4px}
+    .cxp-rec{display:flex;gap:8px;align-items:baseline;padding:8px 10px;font-weight:700;font-size:var(--fs-sm)}
+    .cxp-rec+.cxp-rec{border-top:1px solid var(--linea)}
     .cxp-vacio{font-size:var(--fs-sm);color:var(--gris);padding:14px 0}
     .cxp-item + .cxp-pago{margin-top:8px}
     @media (max-width:520px){.cxp-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cxp-kpi.semana{grid-column:1/-1}}
@@ -4323,6 +4326,8 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
 
     const vis=pend.filter(c=>filtro==='todo'||c.tipo===filtro);
     $('cxpVista').querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===vista));
+    const recs=(CXP.recordatorios||[]).map(t=>`<div class="cxp-rec">🔁 <span>${escH(t)}</span></div>`).join('');
+    const conRec=h=>recs?`<div class="cxp-recs" aria-label="Recordatorios fijos">${recs}</div>`+h:h;
     const vacio='<div class="cxp-vacio">Nada pendiente. Agrega una factura con "+ Factura".</div>';
     if(vista==='mes'){
       const porMes={};
@@ -4339,7 +4344,7 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
             <div class="cxp-mes-m"><div class="cxp-mes-v">${clp(tot(pe))}</div><div class="cxp-mes-s">por pagar${pa.length?' de '+clp(tot(arr)):''}</div></div>
           </header>`+pe.map(filaHTML).join('')+bloquePagadas(pa,'m'+ym,!pe.length)+'</section>';
       });
-      $('cxpLista').innerHTML=h;
+      $('cxpLista').innerHTML=conRec(h);
       pintarGastos(); pintarReglas();
       return;
     }
@@ -4354,7 +4359,7 @@ document.getElementById('fileAbonoSCQ').addEventListener('change', async (e)=>{
       html+=`<section class="cxp-mes"><header class="cxp-mes-h${cls}"><div><div class="cxp-mes-t">${escH(tit)}</div><div class="cxp-mes-s">${arr.length} pendiente${arr.length===1?'':'s'}</div></div><div class="cxp-mes-m"><div class="cxp-mes-v">${clp(tot(arr))}</div></div></header>`+arr.map(filaHTML).join('')+'</section>';
     });
     if(pag.length) html+='<section class="cxp-mes">'+bloquePagadas(pag,'f',false,'Pagadas últimos 45 días')+'</section>';
-    $('cxpLista').innerHTML=html;
+    $('cxpLista').innerHTML=conRec(html);
     pintarGastos(); pintarReglas();
   }
 
